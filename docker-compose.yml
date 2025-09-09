@@ -1,0 +1,59 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: pipeline-postgres
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_DB: pipeline_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - pipeline-network
+
+  redis:
+    image: redis:7-alpine
+    container_name: pipeline-redis
+    ports:
+      - "6379:6379"
+    networks:
+      - pipeline-network
+
+  backend:
+    build: ./backend
+    container_name: pipeline-backend
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/pipeline_db
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: postgres
+      SPRING_REDIS_HOST: redis
+      SPRING_REDIS_PORT: 6379
+      JWT_SECRET: 9264376328736428736482376483764832764832764873264873264873264873
+    depends_on:
+      - postgres
+      - redis
+    networks:
+      - pipeline-network
+
+  frontend:
+    build: ./frontend
+    container_name: pipeline-frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    networks:
+      - pipeline-network
+
+volumes:
+  pgdata:
+
+networks:
+  pipeline-network:
+    driver: bridge
